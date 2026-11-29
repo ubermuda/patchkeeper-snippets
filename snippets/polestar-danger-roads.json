@@ -2,12 +2,12 @@
   "schema": 1,
   "id": "polestar-danger-roads",
   "name": "Polestar: keep to the roads in zones above your level",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "github:ubermuda",
   "description": "In a zone at least 4 levels above you, the GPS keeps to the roads: off-road ground costs 3 times more there, so a walk follows a road up to about 3.75 times longer than a shortcut across country, and leaves it only for the last stretch to its target. Zones at or below your level route as before. It also applies in the zone you start in and the one you're walking to (Polestar's zone danger leaves those out, so you're never steered around your own quest zone; this gives them a token danger, just enough to keep to their roads). Turn it off in Patch Keeper to get Polestar's own routing back.",
   "targets": [
-    { "addon": "Polestar_Nav", "tested": ["0.4.2.1"] },
-    { "addon": "Polestar", "tested": ["0.4.2.1"] }
+    { "addon": "Polestar_Nav", "tested": ["0.4.2.1", "0.4.3.1"] },
+    { "addon": "Polestar", "tested": ["0.4.2.1", "0.4.3.1"] }
   ],
   "operations": [
     {
@@ -31,8 +31,8 @@
     {
       "op": "replace",
       "file": "Polestar_Nav/Routing/PathGrid.lua",
-      "find": "m = m * dangerAt(PK[i], PN[i])",
-      "text": "local zm = dangerAt(PK[i], PN[i])\n\t\t\t\t\t\tm = m * (zm > 1 and c % 8 ~= 1 and zm * 3 or zm)"
+      "find": "m = m * dangerAt(PK[filled], PN[filled])",
+      "text": "local zm = dangerAt(PK[filled], PN[filled])\n\t\t\t\t\t\tm = m * (zm > 1 and c % 8 ~= 1 and zm * 3 or zm)"
     },
     {
       "op": "insertBefore",
