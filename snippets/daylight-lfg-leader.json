@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "daylight-lfg-leader",
+  "name": "Daylight UI: group finder shows and whispers the real leader",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "Daylight UI's group finder took a listing's first member as its leader, but the game doesn't always list the leader first, so a group's card could show another member, and its Whisper and Invite went to them. The leader is now the member the game marks as leader (isLeader), else the one named as the listing's leader, else the first member as before; Whisper and Invite use the listing's leader name.",
+  "targets": [
+    { "addon": "DaylightUI", "tested": ["2.5.3"] }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "DaylightUI/Lfg/Data.lua",
+      "find": "leader = plain(m.isLeader) == true or i == 1,",
+      "text": "leader = plain(m.isLeader) == true,"
+    },
+    {
+      "op": "replace",
+      "file": "DaylightUI/Lfg/Data.lua",
+      "find": "    local lead = out.members[1] or {}\n    out.leader = { name = lead.name or plain(r.leaderName), class = lead.class, level = lead.level, zone = lead.zone }",
+      "text": "    -- The leader: the member the game marks so, else the one named as the listing's leader (with or without\n    -- the realm), else (no name given) the first, as before. The game doesn't always list the leader first. (Patch Keeper\n    -- snippet daylight-lfg-leader.)\n    local leaderName = plain(r.leaderName)\n    if type(leaderName) ~= \"string\" or leaderName == \"\" then leaderName = nil end\n    local lead\n    for _, m in ipairs(out.members) do if m.leader then lead = m; break end end\n    if not lead and leaderName then\n        local short = leaderName:match(\"^[^-]+\")\n        for _, m in ipairs(out.members) do\n            if type(m.name) == \"string\" and (m.name == leaderName or m.name:match(\"^[^-]+\") == short) then lead = m; break end\n        end\n    end\n    if not lead and not leaderName then lead = out.members[1] end\n    if lead then lead.leader = true end\n    lead = lead or {}\n    out.leader = { name = leaderName or lead.name, class = lead.class, level = lead.level, zone = lead.zone }"
+    }
+  ]
+}
