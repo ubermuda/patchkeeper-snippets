@@ -1,12 +1,13 @@
 {
   "schema": 1,
   "id": "polestar-daylight-ah",
-  "name": "Polestar: shopping list Search in Daylight UI's Auction House",
-  "version": "1.0.0",
+  "name": "Polestar: shopping list Search in Daylight's Auction House",
+  "version": "1.1.0",
   "author": "github:ubermuda",
-  "description": "With Daylight UI's Auction House window, a Search on Polestar's shopping list did nothing you could see: Polestar opened the item in the game's own Auction House window, which Daylight UI keeps out of sight behind its own. Search now runs on Daylight UI's Buy page and opens that exact item once its row comes in. Daylight UI has no count to fill in, so you pick how many to buy. With the game's own window (Daylight's swap icon, or an AH opened in combat) Polestar works as before.",
+  "description": "With DaylightMogul's or Daylight UI's Auction House window, a Search on Polestar's shopping list did nothing you could see: Polestar opened the item in the game's own Auction House window, which Daylight keeps out of sight behind its own. Search now runs in Daylight's window. With DaylightMogul it searches the item's exact name on Mogul's Search tab; with Daylight UI's own Auction House it searches on the Buy page and opens that item once its row comes in. Neither has a count to fill in, so you pick how many to buy. With the game's own window (the swap icon, or an AH opened in combat) Polestar works as before. Adds DaylightMogul.API.Search(text) for this.",
   "targets": [
     { "addon": "Polestar", "tested": ["0.4.3.1"] },
+    { "addon": "DaylightMogul", "tested": ["0.1.2"] },
     { "addon": "DaylightUI_AuctionHouse", "tested": ["2.5.1"] }
   ],
   "operations": [
@@ -30,9 +31,15 @@
     },
     {
       "op": "insertAfter",
+      "file": "DaylightMogul/Windows/SearchPage.lua",
+      "find": "M.On(\"ItemLinked\", function(_, name)\n    if not (M.AH.IsOpen() and M.Main.IsOpen()) then return end\n    if M.Main.frame.tab ~= \"search\" then M.Main.ShowTab(\"search\") end\n    SP.Submit(name)\nend)",
+      "text": "\n-- DaylightMogul.API.Search(text) -> true when it ran: another addon's search (a search string, \"Copper Ore/exact\"),\n-- on the Search tab while Mogul's window is at the AH, as a Shift-clicked item is (Patch Keeper snippet\n-- polestar-daylight-ah: Polestar's shopping list searches through this).\nDaylightMogul.API.Search = function(text)\n    if type(text) ~= \"string\" or text == \"\" or not (M.AH.IsOpen() and M.Main.IsOpen()) then return false end\n    if M.Main.frame.tab ~= \"search\" then M.Main.ShowTab(\"search\") end\n    return SP.Submit(text) and true or false\nend"
+    },
+    {
+      "op": "insertAfter",
       "file": "Polestar/Core/Materials.lua",
       "find": "\tif type(item) ~= \"number\" or not Materials.AuctionOpen() then return false end",
-      "text": "\n\t-- Daylight UI's Auction House window stands in front of the game's, which it holds aside out of sight: the search\n\t-- runs on its Buy page, the item opened once its row is in (Patch Keeper snippet polestar-daylight-ah). It has\n\t-- no count to fill in; the player picks it.\n\tlocal DUI = rawget(_G, \"DaylightUI\")\n\tif type(DUI) == \"table\" and type(DUI.AuctionHouseShown) == \"function\" and type(DUI.AuctionHouseSearch) == \"function\"\n\t\tand DUI.AuctionHouseShown() then\n\t\tlocal name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)) or GetItemInfo(item)\n\t\tif type(name) ~= \"string\" or name == \"\" then\n\t\t\tif C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end\n\t\t\treturn false\n\t\tend\n\t\tDUI.AuctionHouseSearch(name, item)\n\t\treturn true\n\tend"
+      "text": "\n\t-- DaylightMogul's or Daylight UI's Auction House window stands in front of the game's, which it holds aside out of\n\t-- sight: the search runs there (Patch Keeper snippet polestar-daylight-ah). Neither has a count to fill in; the\n\t-- player picks it.\n\tdo\n\t\tlocal name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)) or GetItemInfo(item)\n\t\tlocal DM = rawget(_G, \"DaylightMogul\")\n\t\tlocal mogul = type(DM) == \"table\" and type(DM.API) == \"table\" and type(DM.API.Search) == \"function\" and DM.API.Search\n\t\tlocal DUI = rawget(_G, \"DaylightUI\")\n\t\tlocal dui = type(DUI) == \"table\" and type(DUI.AuctionHouseShown) == \"function\"\n\t\t\tand type(DUI.AuctionHouseSearch) == \"function\" and DUI.AuctionHouseShown()\n\t\tif (mogul or dui) and (type(name) ~= \"string\" or name == \"\") then\n\t\t\tif C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end\n\t\t\treturn false\n\t\tend\n\t\t-- (Mogul's search string: \"/\" and \";\" are its separators, so a name with one goes out plain)\n\t\tif mogul and mogul(name:find(\"[/;]\") and name or name .. \"/exact\") then return true end\n\t\tif dui then\n\t\t\tDUI.AuctionHouseSearch(name, item)\n\t\t\treturn true\n\t\tend\n\tend"
     }
   ]
 }
