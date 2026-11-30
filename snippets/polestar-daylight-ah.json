@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "polestar-daylight-ah",
+  "name": "Polestar: shopping list Search in Daylight UI's Auction House",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "With Daylight UI's Auction House window, a Search on Polestar's shopping list did nothing you could see: Polestar opened the item in the game's own Auction House window, which Daylight UI keeps out of sight behind its own. Search now runs on Daylight UI's Buy page and opens that exact item once its row comes in. Daylight UI has no count to fill in, so you pick how many to buy. With the game's own window (Daylight's swap icon, or an AH opened in combat) Polestar works as before.",
+  "targets": [
+    { "addon": "Polestar", "tested": ["0.4.3.1"] },
+    { "addon": "DaylightUI_AuctionHouse", "tested": ["2.5.1"] }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "DaylightUI_AuctionHouse/BuyPage.lua",
+      "find": "function BP.Submit(text, anywhere)",
+      "text": "function BP.Submit(text, anywhere, pickItem)"
+    },
+    {
+      "op": "replace",
+      "file": "DaylightUI_AuctionHouse/BuyPage.lua",
+      "find": "return BP.Run({ text = text, path = path, label = path and q.label or nil })",
+      "text": "return BP.Run({ text = text, path = path, label = path and q.label or nil }, pickItem)"
+    },
+    {
+      "op": "replace",
+      "file": "DaylightUI_AuctionHouse/Window.lua",
+      "find": "DUI.AuctionHouseSearch = function(text)\n    if not (DUI.AuctionHouseShown() and type(text) == \"string\" and text ~= \"\") then return end\n    if Main.frame.tab ~= \"buy\" then Main.ShowTab(\"buy\") end\n    ns.BuyPage.Submit(text, true)",
+      "text": "-- itemID (optional): that item's row opens once it's in, as a favorite's does (Patch Keeper snippet\n-- polestar-daylight-ah: Polestar's shopping list searches through this).\nDUI.AuctionHouseSearch = function(text, itemID)\n    if not (DUI.AuctionHouseShown() and type(text) == \"string\" and text ~= \"\") then return end\n    if Main.frame.tab ~= \"buy\" then Main.ShowTab(\"buy\") end\n    ns.BuyPage.Submit(text, true, type(itemID) == \"number\" and itemID or nil)"
+    },
+    {
+      "op": "insertAfter",
+      "file": "Polestar/Core/Materials.lua",
+      "find": "\tif type(item) ~= \"number\" or not Materials.AuctionOpen() then return false end",
+      "text": "\n\t-- Daylight UI's Auction House window stands in front of the game's, which it holds aside out of sight: the search\n\t-- runs on its Buy page, the item opened once its row is in (Patch Keeper snippet polestar-daylight-ah). It has\n\t-- no count to fill in; the player picks it.\n\tlocal DUI = rawget(_G, \"DaylightUI\")\n\tif type(DUI) == \"table\" and type(DUI.AuctionHouseShown) == \"function\" and type(DUI.AuctionHouseSearch) == \"function\"\n\t\tand DUI.AuctionHouseShown() then\n\t\tlocal name = (C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(item)) or GetItemInfo(item)\n\t\tif type(name) ~= \"string\" or name == \"\" then\n\t\t\tif C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(item) end\n\t\t\treturn false\n\t\tend\n\t\tDUI.AuctionHouseSearch(name, item)\n\t\treturn true\n\tend"
+    }
+  ]
+}
