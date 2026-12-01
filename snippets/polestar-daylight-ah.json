@@ -2,13 +2,13 @@
   "schema": 1,
   "id": "polestar-daylight-ah",
   "name": "Polestar: shopping list Search in Daylight's Auction House",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "author": "github:ubermuda",
   "description": "With DaylightMogul's or Daylight UI's Auction House window, a Search on Polestar's shopping list did nothing you could see: Polestar opened the item in the game's own Auction House window, which Daylight keeps out of sight behind its own. Search now runs in Daylight's window. With DaylightMogul it searches the item's exact name on Mogul's Search tab, opens its row and fills in how many to buy (you still click Buy). With Daylight UI's own Auction House it searches on the Buy page and opens the item, but has no count to fill in. With the game's own window (the swap icon, or an AH opened in combat) Polestar works as before. Adds DaylightMogul.API.Search(text, itemID, count) for this.",
   "targets": [
-    { "addon": "Polestar", "tested": ["0.4.3.1", "0.4.4.1"] },
-    { "addon": "DaylightMogul", "tested": ["0.1.2"] },
-    { "addon": "DaylightUI_AuctionHouse", "tested": ["2.5.1"] }
+    { "addon": "Polestar", "tested": ["0.4.3.1", "0.4.4.1", "0.4.4.2"] },
+    { "addon": "DaylightMogul", "tested": ["0.1.2", "0.2.0"] },
+    { "addon": "DaylightUI_AuctionHouse", "tested": ["2.5.1", "2.5.5"] }
   ],
   "operations": [
     {
@@ -32,7 +32,7 @@
     {
       "op": "insertAfter",
       "file": "DaylightMogul/Windows/SearchPage.lua",
-      "find": "M.On(\"ItemLinked\", function(_, name)\n    if not (M.AH.IsOpen() and M.Main.IsOpen()) then return end\n    if M.Main.frame.tab ~= \"search\" then M.Main.ShowTab(\"search\") end\n    SP.Submit(name)\nend)",
+      "find": "M.On(\"ItemLinked\", function(_, name)\n    if not (M.AH.IsOpen() and M.Main.IsOpen()) then return end\n    if M.Main.frame.tab ~= \"search\" then M.Main.ShowTab(\"search\") end\n    SP.Submit(SP.LinkText(name))\nend)",
       "text": "\n-- DaylightMogul.API.Search(text, itemID, count) -> true when it ran: another addon's search (a search string,\n-- \"Copper Ore/exact\"), on the Search tab while Mogul's window is at the AH, as a Shift-clicked item is. itemID\n-- (optional): that item's row opens once it's in; count (optional): its amount box starts there, as for what the\n-- crafting queue needs. A search of the player's own drops both. (Patch Keeper snippet polestar-daylight-ah:\n-- Polestar's shopping list searches through this.)\nDaylightMogul.API.Search = function(text, itemID, count)\n    if type(text) ~= \"string\" or text == \"\" or not (M.AH.IsOpen() and M.Main.IsOpen()) then return false end\n    if M.Main.frame.tab ~= \"search\" then M.Main.ShowTab(\"search\") end\n    local want = type(itemID) == \"number\" and { item = itemID, n = type(count) == \"number\" and count >= 1 and math.floor(count) or nil } or nil\n    S.pkAsking, S.pkWant, S.pkCount = true, want, want and want.n and want or nil\n    local ok = SP.Submit(text)\n    S.pkAsking = nil\n    if ok then SP.PickWanted() end\n    return ok and true or false\nend\n\n-- The row API.Search asked for, opened once it's among the results (then it's no longer wanted).\nfunction SP.PickWanted()\n    local w = S.pkWant\n    if not w or S.open then return end\n    for _, r in ipairs(M.Run.State().items or {}) do\n        if r.kind == \"line\" and r.itemID == w.item and not r.gone then\n            S.pkWant = nil\n            return SP.PickItem(r)\n        end\n    end\nend"
     },
     {
