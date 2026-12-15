@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "daylight-boss-plates",
+  "name": "Daylight UI: no nameplate error on boss units",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "Daylight UI's DoT tracker asked the game for the nameplate of boss1-boss5 (and arena pets), which the client refuses with \"Boss<n> unit tokens are not allowed for this call\", so BugSack reported an error when a boss was hit. Those tokens now skip that call: their plate is found by checking each shown nameplate for the same mob (UnitIsUnit), else there is none, as it already did for arena tokens.",
+  "targets": [
+    {
+      "addon": "DaylightUI",
+      "tested": [
+        "2.8.6"
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "DaylightUI/Dots.lua",
+      "find": "if string.find(unit, \"^arena%d+$\") then return nil end",
+      "text": "if string.find(unit, \"^arena%d+$\") then return nil end\n    -- Boss and arena pet tokens (\"boss1\", \"arenapet2\") are refused here too (the client\n    -- throws, and the error was reported every time a boss was hit). Their plate is found by\n    -- asking each shown plate whether it is the same mob. (Patch Keeper snippet\n    -- daylight-boss-plates.)\n    if string.find(unit, \"^boss%d+$\") or string.find(unit, \"^arenapet%d+$\") then\n        local list = C_NamePlate and C_NamePlate.GetNamePlates\n        if type(list) ~= \"function\" then return nil end\n        local okList, plates = pcall(list)\n        if not okList or type(plates) ~= \"table\" then return nil end\n        for _, plate in ipairs(plates) do\n            local token = type(plate) == \"table\" and plate.unitToken\n            if type(token) == \"string\" and not isSecret(token) and string.find(token, \"^nameplate%d+$\") then\n                local okSame, same = pcall(UnitIsUnit, token, unit)\n                if okSame and not isSecret(same) and same == true then return token end\n            end\n        end\n        return nil\n    end"
+    }
+  ]
+}

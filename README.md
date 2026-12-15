@@ -10,6 +10,7 @@ when an addon update wipes them.
 | `polestar-guide-rare-steps` | Polestar guides (Horde, Alliance) | Five written guide steps that named a rare now name the ordinary mobs. |
 | `flbis-daylight` | Forever Leveling BiS | A "Daylight" theme: the Modern layout in DaylightUI's look, colors, accent, window frame and font. |
 | `polestar-danger-roads` | Polestar (GPS) | In zones 4+ levels above you, walks keep to the roads: off-road ground costs 3 times more there, so the arrow follows a road and leaves it only for the last stretch to the target. Also applies in the zone you start in and the one you're heading to. |
+| `daylight-boss-plates` | DaylightUI | No more "Boss<n> unit tokens are not allowed" error when you hit a boss: the DoT tracker finds a boss's nameplate by matching the shown plates instead of asking the game with a boss token. |
 
 ## Using them
 
