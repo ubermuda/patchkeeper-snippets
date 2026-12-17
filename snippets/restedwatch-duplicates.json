@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "id": "restedwatch-duplicates",
+  "name": "Rested Watch: no more duplicate characters",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "Rested Watch 1.4.10 saves characters under their full name, but only moves the entries older versions saved under the first name when it knows the realm, which WoW Forever now hides from addons. Characters were then listed twice, once with an old reading. The old entries are now folded into the full-name ones without a realm too, keeping the newer reading. Alts that share a first name stay separate.",
+  "targets": [
+    {
+      "addon": "RestedWatch",
+      "tested": [
+        "v1.4.10"
+      ]
+    }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "RestedWatch/RestedWatch.lua",
+      "find": "\t\treturn key\n\tend\n\treturn name .. \"-\"",
+      "text": "\t\treturn key\n\tend\n\t-- No realm known: the first-name entries of earlier versions still have to be folded in, every character's at once.\n\t-- (Patch Keeper snippet restedwatch-duplicates)\n\tAdopt(d, first .. \"-\", name .. \"-\", name)\n\tlocal old = {}\n\tfor key, c in pairs(d.chars) do\n\t\tif c.full and c.name and key == c.name .. \"-\" and c.full ~= c.name then old[#old + 1] = key end\n\tend\n\tfor _, key in ipairs(old) do\n\t\tlocal full = d.chars[key].full\n\t\tAdopt(d, key, full .. \"-\", full)\n\tend\n\treturn name .. \"-\""
+    }
+  ]
+}

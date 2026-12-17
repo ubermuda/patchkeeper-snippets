@@ -11,6 +11,7 @@ when an addon update wipes them.
 | `flbis-daylight` | Forever Leveling BiS | A "Daylight" theme: the Modern layout in DaylightUI's look, colors, accent, window frame and font. |
 | `polestar-danger-roads` | Polestar (GPS) | In zones 4+ levels above you, walks keep to the roads: off-road ground costs 3 times more there, so the arrow follows a road and leaves it only for the last stretch to the target. Also applies in the zone you start in and the one you're heading to. |
 | `daylight-boss-plates` | DaylightUI | No more "Boss<n> unit tokens are not allowed" error when you hit a boss: the DoT tracker finds a boss's nameplate by matching the shown plates instead of asking the game with a boss token. |
+| `restedwatch-duplicates` | Rested Watch | Characters are no longer listed twice after updating to 1.4.10: entries saved under the first name are folded into the full-name ones even though the game hides the realm. |
 
 ## Using them
 
