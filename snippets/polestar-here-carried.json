@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "polestar-here-carried",
+  "name": "Polestar: later guides' pick-up lines no longer throw an error",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "Near the giver of a quest that a later guide on the route picks up, Polestar threw \"attempt to index field '?' (a nil value)\" (Core/Engine.lua:8629), and the pick-up line was missing from the while-here list. That line (Own.hereNext) sits on no step of the loaded guide (Own.NEXT_STEP, -3), but Own.carriedTo still read guide.steps[s].goals when the goal carried a carriedTo. It now reads no step as an empty one, as the rest of the goal view already does (guide.steps[s] or NONE).",
+  "targets": [
+    { "addon": "Polestar", "tested": ["0.5.0.3"] }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "Polestar/Core/Engine.lua",
+      "find": "\tif not to or status == \"na\" or status == \"skipped\" then return nil end\n\tlocal goals = guide.steps[s].goals",
+      "text": "\tif not to or status == \"na\" or status == \"skipped\" then return nil end\n\t-- A while-here line on no step (Own.NEXT_STEP, Own.STRAND_STEP) has no later goals to look at.\n\t-- (Patch Keeper snippet polestar-here-carried)\n\tlocal goals = (guide.steps[s] or NONE).goals or NONE"
+    }
+  ]
+}
