@@ -13,6 +13,7 @@ when an addon update wipes them.
 | `daylight-boss-plates` | DaylightUI | No more "Boss<n> unit tokens are not allowed" error when you hit a boss: the DoT tracker finds a boss's nameplate by matching the shown plates instead of asking the game with a boss token. |
 | `restedwatch-duplicates` | Rested Watch | Characters are no longer listed twice after updating to 1.4.10: entries saved under the first name are folded into the full-name ones even though the game hides the realm. |
 | `polestar-here-carried` | Polestar | No more "attempt to index field '?' (a nil value)" error (Core/Engine.lua:8629) near the giver of a quest that a later guide on your route picks up; its line shows in the while-here list again. |
+| `pathlab-polestar-click` | PathLab | A left-click on PathLab's on-screen arrow moves on to Polestar's next destination, while PathLab follows the Polestar guide. For playing with Polestar's own arrow off. |
 
 ## Using them
 

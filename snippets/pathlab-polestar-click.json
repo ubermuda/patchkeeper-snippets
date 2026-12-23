@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "id": "pathlab-polestar-click",
+  "name": "PathLab: click its arrow for Polestar's next destination",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "With PathLab guiding and Polestar's own arrow turned off, there was no arrow to click to move on to a goal's next spot. A left-click on PathLab's on-screen arrow now does that while PathLab follows the Polestar guide: it moves on to the goal's next spot, as a click on Polestar's arrow does, and on a step whose goal has one place it moves on to the step's next goal that has a place (Polestar's Next waypoint key). PathLab then routes there. Dragging the arrow and right-clicking to lock it work as before, and a click does nothing while PathLab leads anywhere else (a map pin, a tracked quest, your corpse). The arrow's tooltip says when a click is available.",
+  "targets": [
+    { "addon": "Pathlab", "tested": ["3.0.2"] }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "Pathlab/Arrow.lua",
+      "find": "local function showFreeArrowTooltip(frame)",
+      "text": "-- Patch Keeper snippet pathlab-polestar-click: Polestar, while its guide is what PathLab leads to.\nlocal function polestarLed()\n    local goal, nav = Pathlab.goal, Polestar and Polestar.Nav\n    if goal and goal.from == \"Polestar\" and nav and nav.NextSpot and nav.GetTarget then\n        return nav\n    end\nend\n\n-- The goal's next spot, as a click on Polestar's own arrow; else the step's next place, as its Next waypoint key.\nlocal function nextPolestarPlace()\n    local nav = polestarLed()\n    if not nav or nav.NextSpot() then\n        return\n    end\n    local target, keys = nav.GetTarget(), Polestar.Bindings\n    if target and target.stepIndex and not (nav.IsOverride and nav.IsOverride()) and keys and keys.NextWaypoint then\n        keys.NextWaypoint()\n    end\nend\n\nlocal function showFreeArrowTooltip(frame)"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Arrow.lua",
+      "find": "        GameTooltip:AddLine(hint, 1, 1, 1, true)",
+      "text": "        GameTooltip:AddLine(hint, 1, 1, 1, true)\n        if polestarLed() then\n            GameTooltip:AddLine(\"Click for Polestar's next destination.\", 1, 1, 1, true)\n        end"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Arrow.lua",
+      "find": "    frame:SetScript(\"OnDragStart\", function(self)\n",
+      "text": "    local dragged = false -- a drag's release is no click, also with the arrow locked\n    frame:SetScript(\"OnMouseDown\", function() dragged = false end)\n    frame:SetScript(\"OnDragStart\", function(self)\n        dragged = true\n"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Arrow.lua",
+      "find": "                showFreeArrowTooltip(self)\n            end\n        end\n",
+      "text": "                showFreeArrowTooltip(self)\n            end\n        elseif mouseButton == \"LeftButton\" and not dragged then\n            nextPolestarPlace()\n        end\n"
+    }
+  ]
+}
