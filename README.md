@@ -14,6 +14,7 @@ when an addon update wipes them.
 | `restedwatch-duplicates` | Rested Watch | Characters are no longer listed twice after updating to 1.4.10: entries saved under the first name are folded into the full-name ones even though the game hides the realm. |
 | `polestar-here-carried` | Polestar | No more "attempt to index field '?' (a nil value)" error (Core/Engine.lua:8629) near the giver of a quest that a later guide on your route picks up; its line shows in the while-here list again. |
 | `pathlab-polestar-click` | PathLab | A left-click on PathLab's on-screen arrow moves on to Polestar's next destination, while PathLab follows the Polestar guide. For playing with Polestar's own arrow off. |
+| `polestar-pathlab-walks` | Polestar, PathLab | Polestar keeps its own arrow, route lines and destination cycling, and PathLab works out the path of the walk you are on. Polestar's own route stays wherever PathLab has none, across lifts and to another floor. |
 
 ## Using them
 

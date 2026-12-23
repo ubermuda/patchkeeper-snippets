@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "id": "polestar-pathlab-walks",
+  "name": "Polestar: walk by PathLab's routes",
+  "version": "1.0.0",
+  "author": "github:ubermuda",
+  "description": "Polestar keeps its own arrow, route lines and destination cycling, and PathLab works out the path behind them. The walk you are on follows PathLab's route: its jumps, its drops and its choice of roads. Polestar's own route shows first and stays wherever PathLab has no route, one that rides a lift, or one to another floor. Polestar still chooses where to go, still decides on flights, boats and hearths, and still routes the walks after the current one. While Polestar leads, PathLab hides its own arrow, line and texts and keeps only its jump, drop and lift marks. A goal you give PathLab yourself is left alone. Needs both addons; without PathLab, Polestar works as before.",
+  "targets": [
+    { "addon": "Polestar", "tested": ["0.5.1"] },
+    { "addon": "Pathlab", "tested": ["3.0.2"] }
+  ],
+  "operations": [
+    {
+      "op": "replace",
+      "file": "Polestar/Nav/Walk.lua",
+      "find": "\t-- Intent invalidates visuals even when combat retains the old arrow path.\n",
+      "text": "\t-- PathLab looks after this path (Walk.pathlab): no search of Polestar's own.\n\tif Walk.pathlab.Holds() then\n\t\twanted, askedAt = false, GetTime()\n\t\treturn\n\tend\n\t-- Intent invalidates visuals even when combat retains the old arrow path.\n"
+    },
+    {
+      "op": "replace",
+      "file": "Polestar/Nav/Walk.lua",
+      "find": "\tif count == 0 then\n\t\treturn nil, nil, nil, nil, Walk.GroundStatus(gc, gx, gy, tz)",
+      "text": "\tWalk.pathlab.Lead()\n\tif count == 0 then\n\t\treturn nil, nil, nil, nil, Walk.GroundStatus(gc, gx, gy, tz)"
+    },
+    {
+      "op": "replace",
+      "file": "Polestar/Nav/Walk.lua",
+      "find": "\tWalk.trail.nextWalk = nil\n\tif not target then\n\t\tWalk.Clear()\n",
+      "text": "\tWalk.trail.nextWalk = nil\n\tif not target then\n\t\tWalk.pathlab.Drop()\n\t\tWalk.Clear()\n"
+    },
+    {
+      "op": "replace",
+      "file": "Polestar/Nav/Walk.lua",
+      "find": "\tif ns.Get(\"nav.navRouting\") and not Nav.Path and not loadTried then load() end\n",
+      "text": "\tif ns.Get(\"nav.navRouting\") and not Nav.Path and not loadTried then load() end\n\tif Walk.pathlab.id and (not gc or Walk.checkedOnly or Nav.Idle() or not engine()) then Walk.pathlab.Drop() end\n"
+    },
+    {
+      "op": "replace",
+      "file": "Polestar/Nav/Walk.lua",
+      "find": "Nav.RegisterModule(Walk)",
+      "text": "---------------------------------------------------------------------------\n-- PathLab's walks (Patch Keeper snippet polestar-pathlab-walks)\n---------------------------------------------------------------------------\n\n-- The walk the arrow is on comes from PathLab when it is installed: Walk.Aim's goal is PathLab's goal, and each route\n-- PathLab finds or adjusts is installed as this walk's path. Polestar's own search still runs first and stays wherever\n-- PathLab has no route, one that rides a lift, one that ends elsewhere, or one to another floor. Goals, flights, boats, hearths and the later\n-- walks stay Polestar's.\n-- c, x, y, id: the goal sent and PathLab's id for it; gen: Walk.trail.liveGen as its path was taken; held: the path is\n-- PathLab's; sendAt, takeAt: when next to try; waiting: since when PathLab has been searching again.\nWalk.pathlab = { owner = \"Polestar\", corpse = \"your corpse\", pins = {\n\t[\"the pin of the map\"] = true, [\"the flight master that the map tracks\"] = true } }\n\nfunction Walk.pathlab.API()\n\tlocal A = _G.PathlabAPI\n\treturn type(A) == \"table\" and A.PolestarWalk and A.SetWorldGoal and engine() and A or nil\nend\n\n-- Does Polestar show the way, so that PathLab leaves its own drawing out?\nfunction Walk.pathlab.Leads()\n\treturn Walk.pathlab.API() ~= nil and not Nav.Idle()\nend\n\n-- Is the place the goal the arrow walks to?\nfunction Walk.pathlab.Covers(c, x, y)\n\treturn gc ~= nil and c == gc and (x - gx)^2 + (y - gy)^2 <= 1 and Walk.pathlab.Leads()\nend\n\n-- PathLab's goal while it is this walk's: the one sent, or the corpse PathLab runs to by itself.\nfunction Walk.pathlab.Goal(A)\n\tlocal M = Walk.pathlab\n\tlocal g = A.GetGoal()\n\tif g and (g.id == M.id and g.owner == M.owner or g.source == M.corpse) and g.map == gc\n\t\tand (g.x - gx)^2 + (g.y - gy)^2 <= 1 then return g end\nend\n\n-- Is the path drawn now PathLab's?\nfunction Walk.pathlab.Drawn()\n\treturn count > 0 and Walk.pathlab.gen == Walk.trail.liveGen\nend\n\n-- Does PathLab still look after this path? Then Polestar does not search it again: PathLab adjusts its route as the\n-- player leaves it.\nfunction Walk.pathlab.Holds()\n\tlocal M = Walk.pathlab\n\tif not M.Drawn() then return false end\n\tlocal A = M.API()\n\tlocal g = A and M.Goal(A)\n\tif not g then return false end\n\tif g.state == \"route\" or g.state == \"arrived\" then\n\t\tM.waiting = nil\n\t\treturn true\n\tend\n\tif g.state ~= \"planning\" then return false end\n\tM.waiting = M.waiting or GetTime()\n\treturn GetTime() - M.waiting < 8\nend\n\n-- PathLab's route as this walk's path.\nfunction Walk.pathlab.Take()\n\tlocal M = Walk.pathlab\n\tlocal A, P = M.API(), engine()\n\tif not (A and gc) or Walk.checkedOnly or Walk.OnTaxi() or Nav.Idle() then return end\n\tlocal X = ns.Transit\n\tif X and X.Carried and X.Carried() then return end\n\tlocal g = M.Goal(A)\n\tif not g then return end\n\tif g.state == \"noway\" and M.Drawn() then M.gen, wanted = nil, true end\n\tif g.state ~= \"route\" then return end\n\tlocal c, points, low, high, lift = A.PolestarWalk()\n\tif c ~= gc then return end\n\t-- A lift ahead: Polestar's own walk has its step for the ride. PathLab's route is taken once it is behind.\n\tif lift then\n\t\tif M.Drawn() then M.gen, wanted = nil, true end\n\t\treturn\n\tend\n\tlocal n = #points\n\tif n < 2 or (points[n].x - gx)^2 + (points[n].y - gy)^2 > STRAY * STRAY then return end\n\t-- Another floor than the target's: Polestar's own walk stays.\n\tif gzFor and low and (gzFor < low - ZTOL or gzFor > high + ZTOL) then return end\n\tif M.Drawn() and n - 1 <= count then\n\t\tlocal same = true\n\t\tfor i = 0, n - 2 do\n\t\t\tif ptsX[count - i] ~= points[n - i].x or ptsY[count - i] ~= points[n - i].y then\n\t\t\t\tsame = false\n\t\t\t\tbreak\n\t\t\tend\n\t\tend\n\t\tif same then return end\n\tend\n\tcancel()\n\twanted, failed, failAgain, floorAsk, Walk.failHold, Walk.blockedReason = false, false, nil, false, nil, nil\n\tWalk.away.n, Walk.away.cost, Walk.away.stray = 0, nil, nil\n\taimC, aimX, aimY, lastLeft = nil, nil, nil, nil\n\tptsX.checkedPolicy, ptsX.swimShare = nil, nil\n\thubs = nil\n\tif P.Rush then P.Rush(false) end\n\ttook(points, nil)\n\tcity.Note(false)\n\taskedAt = GetTime()\n\tM.gen, M.waiting = Walk.trail.liveGen, nil\n\tWalk.Split()\n\tchanged()\n\tpumpLegs()\n\tA.PolestarRedraw()\nend\n\nfunction Walk.pathlab.Event(event, id)\n\tlocal M = Walk.pathlab\n\tif event == \"route\" then\n\t\tif gc then ns.Safe(M.Take)() end\n\telseif id == M.id and event ~= \"arrived\" then\n\t\t-- The player gave PathLab another goal, or cleared this one.\n\t\tM.id, M.sendAt = nil, GetTime() + 5\n\tend\nend\n\n-- Walk.Aim's goal to PathLab. A goal the player gave PathLab (its map click or command, the map pin, a tracked flight\n-- master) stays until it is gone.\nfunction Walk.pathlab.Lead()\n\tlocal M = Walk.pathlab\n\tlocal A = M.API()\n\tif not A or not gc or Walk.checkedOnly or Nav.Idle() then return end\n\tif not M.sub then M.sub = A.Subscribe(M.Event) end\n\tlocal now = GetTime()\n\tif M.c ~= gc or M.x ~= gx or M.y ~= gy then\n\t\tM.c, M.x, M.y, M.id, M.sendAt, M.takeAt = gc, gx, gy, nil, 0, 0\n\tend\n\tif not M.id and now >= M.sendAt then\n\t\tM.sendAt = now + 1\n\t\tlocal g = A.GetGoal()\n\t\tif not (UnitIsGhost and UnitIsGhost(\"player\")) and not (g and ((not g.source and g.owner ~= M.owner) or M.pins[g.source])) then\n\t\t\tlocal ok, id = A.SetWorldGoal(gc, gx, gy, \"Polestar\", { owner = M.owner, hold = true, noTeleports = true })\n\t\t\tif ok then M.id = id end\n\t\tend\n\tend\n\tif now >= M.takeAt and not M.Drawn() then\n\t\tM.takeAt = now + 1\n\t\tns.After(0, M.Take)\n\tend\nend\n\n-- No walk to lead any more: PathLab's goal goes too.\nfunction Walk.pathlab.Drop()\n\tlocal M = Walk.pathlab\n\tlocal A, id = _G.PathlabAPI, M.id\n\tM.c, M.id = nil, nil\n\tif id and A and A.ClearGoal then A.ClearGoal(id) end\nend\n\nNav.RegisterModule(Walk)"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Pathlab.lua",
+      "find": "function Pathlab.report()",
+      "text": "-- Patch Keeper snippet polestar-pathlab-walks: is this goal the walk Polestar shows? Then Polestar draws it.\nfunction Pathlab.for_polestar()\n    local goal = Pathlab.goal\n    if not goal then\n        return false\n    elseif goal.owner == \"Polestar\" then\n        return true\n    end\n    local walk = goal.from == \"your corpse\" and Polestar and Polestar.Nav and Polestar.Nav.walk\n    local link = walk and walk.pathlab\n    return link ~= nil and link ~= false and link.Covers(goal.map, goal.x / YD, goal.y / YD)\nend\n\n-- The way on foot for Polestar's walk, from the player: its map, its points in yards (with the ground's height where one\n-- triangle tells it), the lowest and highest ground at the goal, and whether a lift is ahead. Nil while there is none.\nfunction Pathlab.polestar_walk()\n    local goal, line = Pathlab.goal, Pathlab.line\n    if not (goal and line and line.n >= 2 and line.at and line.px) or line.ride or line.map2 or goal.hop\n            or Pathlab.route_state() ~= \"route\" then\n        return nil\n    end\n    local mapRoutes = routesOf(line.map)\n    local points = {{x = line.px / YD, y = line.py / YD}}\n    for i = line.at + 1, line.n do\n        local point = {x = line.x[i] / YD, y = line.y[i] / YD}\n        local triangle, key = line.triangles and line.triangles[i], line.triangleKeys and line.triangleKeys[i]\n        if triangle and key and mapRoutes then\n            local low, high = Route.height(mapRoutes, key, triangle)\n            if low and high - low <= 3 then\n                point.z = (low + high) / 2\n            end\n        end\n        points[#points + 1] = point\n    end\n    local low, high\n    if goal.place and mapRoutes and goal.map == line.map then\n        low, high = Route.height(mapRoutes, goal.place.key, goal.place.triangle)\n    end\n    local lift = false\n    for i = 1, line.lifts or 0 do\n        lift = lift or (line.liftAt and line.liftAt[i] or math.huge) >= (line.here or 0)\n    end\n    return line.map, points, low, high, lift\nend\n\nfunction Pathlab.report()"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Pathlab.lua",
+      "find": "        return not mapGoal.chose and addon.Rides and not (UnitIsGhost",
+      "text": "        return not Pathlab.for_polestar() and not mapGoal.chose and addon.Rides and not (UnitIsGhost"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Pathlab.lua",
+      "find": "                    finalGoal.arrived = true\n                    say(\"you are at the goal.\")",
+      "text": "                    finalGoal.arrived = true\n                    if not Pathlab.for_polestar() then\n                        say(\"you are at the goal.\")\n                    end"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Pathlab.lua",
+      "find": "        PathlabSaved.goal = goal and {goal.map,",
+      "text": "        PathlabSaved.goal = goal and goal.owner ~= \"Polestar\" and {goal.map,"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Way.lua",
+      "find": "PathlabAPI = {version = API_VERSION}",
+      "text": "PathlabAPI = {version = API_VERSION}\n\n-- Patch Keeper snippet polestar-pathlab-walks: for Polestar's Nav/Walk.lua.\nPathlabAPI.PolestarWalk = Pathlab.polestar_walk\nfunction PathlabAPI.PolestarRedraw()\n    if addon.Lines then\n        addon.Lines.changed()\n    end\nend"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Lines.lua",
+      "find": "local function optionValue(key)\n",
+      "text": "-- Patch Keeper snippet polestar-pathlab-walks: on Polestar's walk, Polestar draws the line and says the rest; PathLab\n-- adds only its jump, drop and lift marks, and only while the line is its own.\nlocal function optionValue(key)\n    if (key == \"text\" or key == \"eta\" or key == \"marks\") and Pathlab.for_polestar() then\n        return key == \"marks\" and addon.Options.get(key) and Polestar.Nav.walk.pathlab.Drawn()\n    end\n"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Lines.lua",
+      "find": "        if x1 == x2 and y1 == y2 then\n            return\n        end\n\n        if endX and",
+      "text": "        if x1 == x2 and y1 == y2 or Pathlab.for_polestar() then\n            return\n        end\n\n        if endX and"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Arrow.lua",
+      "find": "    if not (Pathlab.goal and line and line.n and line.n >= 1 and line.at) then",
+      "text": "    if not (Pathlab.goal and line and line.n and line.n >= 1 and line.at) or Pathlab.for_polestar() then"
+    },
+    {
+      "op": "replace",
+      "file": "Pathlab/Follow.lua",
+      "find": "    local api = Polestar and Polestar.Nav and Polestar.Nav.API\n    local target",
+      "text": "    local api = Polestar and Polestar.Nav and Polestar.Nav.API\n    -- Patch Keeper snippet polestar-pathlab-walks: Polestar sends its walks itself.\n    local link = api and Polestar.Nav.walk and Polestar.Nav.walk.pathlab\n    if link and link.Leads() then\n        return nil\n    end\n    local target"
+    }
+  ]
+}
