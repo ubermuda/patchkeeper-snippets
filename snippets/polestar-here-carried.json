@@ -2,11 +2,14 @@
   "schema": 1,
   "id": "polestar-here-carried",
   "name": "Polestar: later guides' pick-up lines no longer throw an error",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "github:ubermuda",
-  "description": "Near the giver of a quest that a later guide on the route picks up, Polestar threw \"attempt to index field '?' (a nil value)\" (Core/Engine.lua:8629), and the pick-up line was missing from the while-here list. That line (Own.hereNext) sits on no step of the loaded guide (Own.NEXT_STEP, -3), but Own.carriedTo still read guide.steps[s].goals when the goal carried a carriedTo. It now reads no step as an empty one, as the rest of the goal view already does (guide.steps[s] or NONE).",
+  "description": "Near the giver of a quest that a later guide on the route picks up, Polestar threw \"attempt to index field '?' (a nil value)\" (Core/Engine.lua:8629), and the pick-up line was missing from the while-here list. That line (Own.hereNext) sits on no step of the loaded guide (Own.NEXT_STEP, -3), but Own.carriedTo still read guide.steps[s].goals when the goal carried a carriedTo. It now reads no step as an empty one, as the rest of the goal view already does (guide.steps[s] or NONE). Polestar 0.5.1 fixes this itself (the carried-to note moved to the step view, which a nearby pick-up never reaches), so there the snippet steps aside (shown as Not needed).",
   "targets": [
     { "addon": "Polestar", "tested": ["0.5.0.3"] }
+  ],
+  "obsoleteWhen": [
+    { "file": "Polestar/Core/Engine.lua", "contains": "guide and have no local step (#6647, #6810)." }
   ],
   "operations": [
     {
