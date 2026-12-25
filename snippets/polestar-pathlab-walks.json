@@ -2,12 +2,12 @@
   "schema": 1,
   "id": "polestar-pathlab-walks",
   "name": "Polestar: walk by PathLab's routes",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "github:ubermuda",
   "description": "Polestar keeps its own arrow, route lines and destination cycling, and PathLab works out the path behind them. The walk you are on follows PathLab's route: its jumps, its drops and its choice of roads. Polestar's own route shows first and stays wherever PathLab has no route, one that rides a lift, or one to another floor. Polestar still chooses where to go, still decides on flights, boats and hearths, and still routes the walks after the current one. While Polestar leads, PathLab hides its own arrow, line and texts and keeps only its jump, drop and lift marks. A goal you give PathLab yourself is left alone. Needs both addons; without PathLab, Polestar works as before.",
   "targets": [
     { "addon": "Polestar", "tested": ["0.5.1"] },
-    { "addon": "Pathlab", "tested": ["3.0.2"] }
+    { "addon": "Pathlab", "tested": ["3.2.0"] }
   ],
   "operations": [
     {
@@ -48,7 +48,7 @@
     },
     {
       "op": "replace",
-      "file": "Pathlab/Pathlab.lua",
+      "file": "Pathlab/GoalPlan.lua",
       "find": "        return not mapGoal.chose and addon.Rides and not (UnitIsGhost",
       "text": "        return not Pathlab.for_polestar() and not mapGoal.chose and addon.Rides and not (UnitIsGhost"
     },
@@ -85,8 +85,8 @@
     {
       "op": "replace",
       "file": "Pathlab/Arrow.lua",
-      "find": "    if not (Pathlab.goal and line and line.n and line.n >= 1 and line.at) then",
-      "text": "    if not (Pathlab.goal and line and line.n and line.n >= 1 and line.at) or Pathlab.for_polestar() then"
+      "find": "    if not (Pathlab.goal and line and line.n and line.n > 1 and line.at) or isAtEnd(line) then",
+      "text": "    if not (Pathlab.goal and line and line.n and line.n > 1 and line.at) or Pathlab.for_polestar() or isAtEnd(line) then"
     },
     {
       "op": "replace",
